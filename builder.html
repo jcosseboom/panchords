@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custom Handpan Builder</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    background: #1a1d24;
+    font-family: Georgia, Palatino, serif;
+    color: #ccc;
+    display: flex;
+  }
+  .sidebar {
+    width: 360px; min-width: 360px;
+    background: #22262e;
+    padding: 20px;
+    overflow-y: auto;
+    border-right: 1px solid #333;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  h1 { font-size: 18px; color: #e0e0e0; }
+  .sub { font-size: 12px; color: #888; margin-top: 4px; }
+  .nav-links { font-size: 12px; margin-top: 6px; }
+  .nav-links a { color: #5a9cf0; text-decoration: none; }
+  .nav-links a:hover { text-decoration: underline; }
+  label { font-size: 12px; color: #999; display: block; margin-bottom: 4px; }
+  select, button, input[type="text"] {
+    width: 100%; padding: 8px 12px; border-radius: 6px;
+    font-family: Georgia, Palatino, serif; font-size: 13px;
+    border: 1px solid #444; background: #2a2e36; color: #ddd;
+    cursor: pointer; outline: none;
+  }
+  input[type="text"] { cursor: text; }
+  button { background: #3b7dd8; color: #fff; border-color: #3b7dd8; font-weight: 600; }
+  button:hover { background: #4a8be8; }
+  button.secondary { background: #2a2e36; color: #ddd; border-color: #444; }
+  button.secondary:hover { background: #333840; }
+  button.danger { background: #c0392b; border-color: #c0392b; }
+  button.danger:hover { background: #d44637; }
+  button.sm { padding: 4px 8px; font-size: 11px; width: auto; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+
+  /* Note picker */
+  .note-picker { display: flex; flex-wrap: wrap; gap: 4px; }
+  .note-picker button {
+    width: auto; flex: 0 0 auto; padding: 6px 10px; font-size: 12px;
+  }
+  .note-picker button.added { opacity: 0.4; }
+
+  /* Octave selector */
+  .octave-row { display: flex; gap: 4px; margin-bottom: 8px; }
+  .octave-row button { width: auto; padding: 4px 10px; font-size: 11px; }
+  .octave-row button.active { background: #3b7dd8; border-color: #3b7dd8; color: #fff; }
+
+  /* Ring selector inline */
+  .ring-select { padding: 3px 6px; font-size: 11px; width: auto; display: inline; }
+
+  /* Note list table */
+  .note-list { font-size: 12px; width: 100%; border-collapse: collapse; }
+  .note-list th {
+    text-align: left; padding: 4px 6px; color: #888;
+    border-bottom: 1px solid #333; font-weight: 500;
+  }
+  .note-list td { padding: 4px 6px; border-bottom: 1px solid #2a2e36; }
+  .note-list .clock-val { color: #5a9cf0; font-weight: 600; font-family: monospace; }
+  .note-list tr.dragging-row { background: #2a3a50; }
+
+  /* Canvas */
+  .canvas-area {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 20px; position: relative;
+  }
+  .canvas-area svg {
+    max-width: 100%; max-height: calc(100vh - 40px);
+    cursor: default;
+  }
+  .note-circle { cursor: grab; }
+  .note-circle:active { cursor: grabbing; }
+  .ring-guide { fill: none; stroke: #444; stroke-width: 1; stroke-dasharray: 4,4; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #3b7dd8; color: #fff; padding: 10px 24px; border-radius: 8px;
+    font-size: 13px; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Chord preview */
+  .chord-list { font-size: 12px; max-height: 200px; overflow-y: auto; }
+  .chord-list div {
+    padding: 3px 0; border-bottom: 1px solid #2a2e36;
+  }
+  .chord-list strong { color: #5a9cf0; }
+
+  /* Saved list */
+  .saved-list { font-size: 12px; }
+  .saved-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 0; border-bottom: 1px solid #2a2e36;
+  }
+  .saved-item span { color: #ddd; cursor: pointer; }
+  .saved-item span:hover { color: #5a9cf0; }
+
+  .section-title { font-size: 13px; color: #bbb; font-weight: 600; margin-bottom: 4px; }
+  .divider { border-top: 1px solid #333; margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div>
+    <h1>Custom Handpan Builder</h1>
+    <p class="sub">Build your own handpan layout, auto-generate chords, and play sounds.</p>
+    <p class="nav-links"><a href="index.html">Back to Diagram Viewer</a></p>
+  </div>
+
+  <!-- Name -->
+  <div>
+    <label>Handpan Name</label>
+    <input type="text" id="handpanName" value="My Custom Handpan" onchange="updateName()">
+  </div>
+
+  <!-- Ding -->
+  <div>
+    <label>Ding (Center Note)</label>
+    <select id="dingSelect" onchange="updateDing()"></select>
+  </div>
+
+  <!-- Template -->
+  <div>
+    <label>Load Template (optional)</label>
+    <select id="templateSelect" onchange="loadTemplate()">
+      <option value="">Blank</option>
+    </select>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Add Notes -->
+  <div>
+    <p class="section-title">Add Notes</p>
+    <label>Octave</label>
+    <div class="octave-row" id="octaveRow"></div>
+    <div class="note-picker" id="notePicker"></div>
+    <div style="margin-top:6px;">
+      <label>Ring</label>
+      <select class="ring-select" id="addRing" style="width:100%;">
+        <option value="inner">Inner</option>
+        <option value="middle">Middle</option>
+        <option value="outer">Outer</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Auto-distribute -->
+  <div>
+    <label>Auto-Distribute</label>
+    <div class="row">
+      <button class="secondary" onclick="distributeRing('inner', 'center')">Inner Center</button>
+      <button class="secondary" onclick="distributeRing('inner', 'right')">Inner Right</button>
+    </div>
+    <div class="row" style="margin-top:4px;">
+      <button class="secondary" onclick="distributeRing('outer', 'center')">Outer Center</button>
+      <button class="secondary" onclick="distributeRing('middle', 'center')">Middle Center</button>
+    </div>
+  </div>
+
+  <!-- Note list -->
+  <div>
+    <p class="section-title">Notes (<span id="noteCount">0</span>)</p>
+    <table class="note-list">
+      <thead><tr><th>Note</th><th>#</th><th>Ring</th><th>Clock</th><th></th></tr></thead>
+      <tbody id="noteListBody"></tbody>
+    </table>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Chords -->
+  <div>
+    <p class="section-title">Generated Chords (<span id="chordCount">0</span>)</p>
+    <button class="secondary" onclick="generateAndShowChords()">Generate Chords</button>
+    <div class="chord-list" id="chordList" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Actions -->
+  <div>
+    <p class="section-title">Actions</p>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button onclick="viewInDiagram()">View in Diagram Viewer</button>
+      <button class="secondary" onclick="exportJSON()">Export JSON</button>
+      <button class="secondary" onclick="saveToBrowser()">Save to Browser</button>
+      <button class="secondary" onclick="copyShareLink()">Copy Share Link</button>
+    </div>
+  </div>
+
+  <!-- Saved handpans -->
+  <div>
+    <p class="section-title">Saved Handpans</p>
+    <div class="saved-list" id="savedList"></div>
+  </div>
+
+  <div style="margin-top:8px;">
+    <button class="danger sm" onclick="clearAll()">Clear All Notes</button>
+  </div>
+</div>
+
+<div class="canvas-area">
+  <svg id="canvas" viewBox="0 0 620 690" width="620" height="690" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { NOTE_NAMES, FLAT_MAP, noteToMidi, CX, CY, clockToAngle, R_MAX, R_MIN, DING_R, BOTTOM_DING_R } from "./js/rendering.js";
+import { generateChords } from "./js/chords.js";
+import { HandpanAudio } from "./js/audio.js";
+
+// ── STATE ────────────────────────────────────────────────
+let handpan = {
+  name: "My Custom Handpan",
+  manufacturer: "Custom",
+  ding: "D3",
+  noteCount: 0,
+  notes: [],
+  bottomDings: [],
+  ringRadii: { inner: 138, middle: 82, outer: 228 },
+  dingDrop: 18,
+  shellDimensions: { outer: { rx: 278, ry: 272 }, inner: { rx: 178, ry: 176 } },
+  chords: {},
+};
+let selectedOctave = 3;
+let dragging = null;
+const audio = new HandpanAudio();
+
+// ── DING PICKER ──────────────────────────────────────────
+const dingSelect = document.getElementById("dingSelect");
+for (let oct = 2; oct <= 5; oct++) {
+  for (const n of NOTE_NAMES) {
+    const name = n + oct;
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    dingSelect.appendChild(opt);
+  }
+}
+dingSelect.value = "D3";
+
+// ── OCTAVE + NOTE PICKER ─────────────────────────────────
+const octaveRow = document.getElementById("octaveRow");
+for (let o = 2; o <= 6; o++) {
+  const b = document.createElement("button");
+  b.textContent = o;
+  b.className = o === selectedOctave ? "secondary active" : "secondary";
+  b.onclick = () => { selectedOctave = o; refreshOctaveButtons(); refreshNotePicker(); };
+  octaveRow.appendChild(b);
+}
+
+function refreshOctaveButtons() {
+  octaveRow.querySelectorAll("button").forEach(b => {
+    b.classList.toggle("active", parseInt(b.textContent) === selectedOctave);
+  });
+}
+
+const ALL_NOTE_LABELS = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const notePicker = document.getElementById("notePicker");
+
+function refreshNotePicker() {
+  notePicker.innerHTML = "";
+  for (const n of ALL_NOTE_LABELS) {
+    const name = n + selectedOctave;
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.className = "secondary";
+    // Check if already added
+    if (handpan.notes.some(nn => nn.note === name) || handpan.ding === name) {
+      b.classList.add("added");
+    }
+    b.onclick = () => addNote(name);
+    notePicker.appendChild(b);
+  }
+}
+
+// Also add flat aliases
+function addNote(name) {
+  if (handpan.notes.some(nn => nn.note === name) || handpan.ding === name) return;
+  const ring = document.getElementById("addRing").value;
+  const num = handpan.notes.length + 1;
+  const clock = 6.0; // default position, user can drag
+  handpan.notes.push({ note: name, num, ring, clock });
+  handpan.noteCount = handpan.notes.length + 1;
+  refreshNotePicker();
+  renderAll();
+}
+
+function removeNote(idx) {
+  handpan.notes.splice(idx, 1);
+  // Renumber
+  handpan.notes.forEach((n, i) => n.num = i + 1);
+  handpan.noteCount = handpan.notes.length + 1;
+  if (dragging !== null && dragging >= handpan.notes.length) dragging = null;
+  refreshNotePicker();
+  renderAll();
+}
+
+// ── UPDATE FUNCTIONS ─────────────────────────────────────
+window.updateName = () => {
+  handpan.name = document.getElementById("handpanName").value || "My Custom Handpan";
+  renderSVG();
+};
+
+window.updateDing = () => {
+  handpan.ding = dingSelect.value;
+  refreshNotePicker();
+  renderAll();
+};
+
+window.loadTemplate = async () => {
+  const file = document.getElementById("templateSelect").value;
+  if (!file) {
+    handpan.notes = [];
+    handpan.chords = {};
+    handpan.noteCount = 1;
+    handpan.bottomDings = [];
+    refreshNotePicker();
+    renderAll();
+    return;
+  }
+  try {
+    const resp = await fetch(file);
+    const tmpl = await resp.json();
+    handpan.ding = tmpl.ding;
+    handpan.notes = tmpl.notes.map(n => ({ ...n }));
+    handpan.bottomDings = [...(tmpl.bottomDings || [])];
+    handpan.noteCount = tmpl.noteCount;
+    handpan.chords = { ...tmpl.chords };
+    if (tmpl.ringRadii) handpan.ringRadii = { ...tmpl.ringRadii };
+    if (tmpl.dingDrop) handpan.dingDrop = tmpl.dingDrop;
+    if (tmpl.shellDimensions) handpan.shellDimensions = JSON.parse(JSON.stringify(tmpl.shellDimensions));
+    dingSelect.value = handpan.ding;
+    refreshNotePicker();
+    renderAll();
+    showToast("Template loaded");
+  } catch (e) {
+    showToast("Failed to load template");
+  }
+};
+
+// ── TEMPLATE LIST ────────────────────────────────────────
+const TEMPLATES = [
+  { file: "scales/d-kurd-10.json", label: "Makai D Kurd 10" },
+  { file: "scales/d-kurd-12.json", label: "Ayasa D Kurd 12" },
+  { file: "scales/d-kurd-18.json", label: "Ayasa D Kurd 18" },
+  { file: "scales/e-amara-20.json", label: "Ayasa E Amara 20" },
+  { file: "scales/f-sharp-pygmy-21.json", label: "Mag F# Pygmy 21" },
+  { file: "scales/d-aegean-18.json", label: "Ayasa D Aegean 18" },
+  { file: "scales/g-hijaz-19.json", label: "Ziran G Hijaz 19" },
+  { file: "scales/a-integral-9.json", label: "Rav Vast A Integral 9" },
+];
+const templateSelect = document.getElementById("templateSelect");
+for (const t of TEMPLATES) {
+  const opt = document.createElement("option");
+  opt.value = t.file;
+  opt.textContent = t.label;
+  templateSelect.appendChild(opt);
+}
+
+// ── RENDERING ────────────────────────────────────────────
+function pos(r, clockH) {
+  const a = clockToAngle(clockH);
+  return { x: Math.round(CX + r * Math.cos(a)), y: Math.round(CY + r * Math.sin(a)) };
+}
+
+function angleToClock(a) {
+  let deg = (a * 180 / Math.PI + 90 + 360) % 360;
+  return Math.round(deg / 30 * 100) / 100;
+}
+
+function getNoteRadius(note) {
+  if (handpan.bottomDings.includes(note)) return BOTTOM_DING_R;
+  const allNotes = [handpan.ding, ...handpan.notes.map(n => n.note)];
+  const midis = allNotes.map(noteToMidi);
+  const pMin = Math.min(...midis), pMax = Math.max(...midis);
+  if (pMax === pMin) return R_MAX;
+  const t = (noteToMidi(note) - pMin) / (pMax - pMin);
+  return Math.round(R_MAX - t * (R_MAX - R_MIN));
+}
+
+function renderSVG() {
+  const svg = document.getElementById("canvas");
+  const drop = handpan.dingDrop || 18;
+  const shell = handpan.shellDimensions;
+  const radii = handpan.ringRadii;
+
+  let html = `<rect width="620" height="690" fill="#f5f6f8" rx="12"/>`;
+  html += `<ellipse cx="${CX}" cy="${CY}" rx="${shell.outer.rx}" ry="${shell.outer.ry}" fill="#d4d8df" stroke="#b8bec8" stroke-width="1.5"/>`;
+  html += `<ellipse cx="${CX}" cy="${CY}" rx="${shell.inner.rx}" ry="${shell.inner.ry}" fill="#c5cbd5" stroke="#a8b0bc" stroke-width="1.2"/>`;
+
+  // Ring guides
+  for (const [, r] of Object.entries(radii)) {
+    html += `<circle cx="${CX}" cy="${CY}" r="${r}" class="ring-guide"/>`;
+  }
+
+  // Ding
+  const dingR = DING_R;
+  const dingX = CX, dingY = CY + drop;
+  html += `<circle cx="${dingX}" cy="${dingY}" r="${dingR}" fill="#dde0e6" stroke="#a8adb8" stroke-width="1.2" class="note-circle" data-idx="ding" data-note="${handpan.ding}"/>`;
+  html += `<text x="${dingX}" y="${dingY - 5}" text-anchor="middle" dominant-baseline="central" fill="#5a6270" font-size="14" font-family="Georgia,Palatino,serif" font-weight="500" pointer-events="none">${handpan.ding}</text>`;
+  html += `<text x="${dingX}" y="${dingY + 12}" text-anchor="middle" dominant-baseline="central" fill="#8890a0" font-size="12" font-family="Georgia,Palatino,serif" pointer-events="none">D</text>`;
+
+  // Notes
+  for (let i = 0; i < handpan.notes.length; i++) {
+    const n = handpan.notes[i];
+    const r = radii[n.ring];
+    if (!r) continue;
+    const p = pos(r, n.clock);
+    if (n.ring === "middle") p.y += drop;
+    const nr = getNoteRadius(n.note);
+
+    const isActive = dragging === i;
+    const fill = isActive ? "#3b7dd8" : "#eaecf0";
+    const stroke = isActive ? "#2a5faa" : "#b0b6c0";
+    const txtFill = isActive ? "#fff" : "#5a6270";
+
+    html += `<circle cx="${p.x}" cy="${p.y}" r="${nr}" fill="${fill}" stroke="${stroke}" stroke-width="${isActive?2:1.2}" class="note-circle" data-idx="${i}" data-note="${n.note}"/>`;
+    const nfs = Math.max(11.3, nr * 0.42);
+    const nmfs = Math.max(12, nr * 0.32);
+    const gap = nr * 0.30;
+    html += `<text x="${p.x}" y="${p.y - gap*0.5}" text-anchor="middle" dominant-baseline="central" fill="${txtFill}" font-size="${nfs}" font-family="Georgia,Palatino,serif" font-weight="500" pointer-events="none">${n.note}</text>`;
+    html += `<text x="${p.x}" y="${p.y + gap*1.2}" text-anchor="middle" dominant-baseline="central" fill="${isActive?'rgba(255,255,255,0.7)':'#8890a0'}" font-size="${nmfs}" font-family="Georgia,Palatino,serif" pointer-events="none">${n.num}</text>`;
+
+    // Clock label
+    const labelR = r + nr + 14;
+    const la = clockToAngle(n.clock);
+    const lx = CX + labelR * Math.cos(la);
+    let ly = CY + labelR * Math.sin(la);
+    if (n.ring === "middle") ly += drop;
+    html += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" fill="#5a9cf0" font-size="10" font-family="monospace" pointer-events="none">${n.clock.toFixed(2)}</text>`;
+  }
+
+  // Title
+  html += `<text x="${CX}" y="646" text-anchor="middle" fill="#2c3340" font-size="20" font-family="Georgia,Palatino,serif" font-weight="700">${handpan.name}</text>`;
+  html += `<text x="${CX}" y="668" text-anchor="middle" fill="#6b7585" font-size="12" font-family="Georgia,Palatino,serif">Custom \u2014 ${handpan.notes.length + 1} notes</text>`;
+
+  svg.innerHTML = html;
+}
+
+function renderNoteList() {
+  const tbody = document.getElementById("noteListBody");
+  tbody.innerHTML = handpan.notes.map((n, i) =>
+    `<tr class="${dragging === i ? 'dragging-row' : ''}">
+      <td>${n.note}</td>
+      <td>${n.num}</td>
+      <td>
+        <select class="ring-select" data-idx="${i}" onchange="window._changeRing(${i}, this.value)">
+          <option value="inner"${n.ring==='inner'?' selected':''}>inner</option>
+          <option value="middle"${n.ring==='middle'?' selected':''}>middle</option>
+          <option value="outer"${n.ring==='outer'?' selected':''}>outer</option>
+        </select>
+      </td>
+      <td class="clock-val">${n.clock.toFixed(2)}</td>
+      <td><button class="secondary sm" onclick="window._removeNote(${i})">X</button></td>
+    </tr>`
+  ).join("");
+  document.getElementById("noteCount").textContent = handpan.notes.length + 1;
+}
+
+function renderAll() {
+  renderSVG();
+  renderNoteList();
+}
+
+// Expose to inline handlers
+window._removeNote = (i) => removeNote(i);
+window._changeRing = (i, ring) => {
+  handpan.notes[i].ring = ring;
+  renderAll();
+};
+
+// ── DRAGGING ─────────────────────────────────────────────
+function getSVGPoint(e) {
+  const svg = document.getElementById("canvas");
+  const rect = svg.getBoundingClientRect();
+  const scaleX = 620 / rect.width;
+  const scaleY = 690 / rect.height;
+  return {
+    x: (e.clientX - rect.left) * scaleX,
+    y: (e.clientY - rect.top) * scaleY,
+  };
+}
+
+document.addEventListener("mousedown", (e) => {
+  const circle = e.target.closest(".note-circle");
+  if (!circle) return;
+  const idx = circle.dataset.idx;
+  if (idx === "ding") {
+    // Play ding sound on click
+    audio.playNote(handpan.ding, 0.7);
+    return;
+  }
+  dragging = parseInt(idx);
+  renderAll();
+  e.preventDefault();
+});
+
+document.addEventListener("mousemove", (e) => {
+  if (dragging === null) return;
+  const pt = getSVGPoint(e);
+  const n = handpan.notes[dragging];
+  const drop = (n.ring === "middle") ? (handpan.dingDrop || 18) : 0;
+  const dx = pt.x - CX;
+  const dy = pt.y - (CY + drop);
+  const angle = Math.atan2(dy, dx);
+  n.clock = angleToClock(angle);
+  renderAll();
+  e.preventDefault();
+});
+
+document.addEventListener("mouseup", () => {
+  if (dragging !== null) {
+    // Play note sound on drop
+    audio.playNote(handpan.notes[dragging].note, 0.7);
+    dragging = null;
+    renderAll();
+  }
+});
+
+// ── AUTO-DISTRIBUTE ──────────────────────────────────────
+window.distributeRing = (ringName, mode) => {
+  const ringNotes = handpan.notes.filter(n => n.ring === ringName);
+  if (ringNotes.length === 0) return;
+  const count = ringNotes.length;
+  const spacing = 12 / count;
+  const positions = [];
+
+  if (mode === "center") {
+    positions.push(6.0);
+    for (let step = 1; step <= Math.floor((count - 1) / 2); step++) {
+      positions.push((6 + step * spacing) % 12);
+      positions.push((6 - step * spacing + 12) % 12);
+    }
+    if (count % 2 === 0) {
+      positions.push((6 + (count / 2) * spacing) % 12);
+    }
+  } else {
+    const half = spacing / 2;
+    positions.push((6 - half + 12) % 12);
+    positions.push((6 + half) % 12);
+    for (let step = 1; step < Math.floor(count / 2); step++) {
+      positions.push((6 - half - step * spacing + 12) % 12);
+      positions.push((6 + half + step * spacing) % 12);
+    }
+    if (count % 2 === 1) {
+      positions.push((6 - half - Math.floor(count / 2) * spacing + 12) % 12);
+    }
+  }
+
+  ringNotes.sort((a, b) => a.num - b.num);
+  for (let i = 0; i < ringNotes.length && i < positions.length; i++) {
+    ringNotes[i].clock = parseFloat(positions[i].toFixed(2));
+  }
+  renderAll();
+};
+
+// ── CHORD GENERATION ─────────────────────────────────────
+window.generateAndShowChords = () => {
+  const allNotes = [handpan.ding, ...handpan.notes.map(n => n.note)];
+  handpan.chords = generateChords(allNotes);
+  const chordList = document.getElementById("chordList");
+  const entries = Object.entries(handpan.chords);
+  document.getElementById("chordCount").textContent = entries.length;
+  if (entries.length === 0) {
+    chordList.innerHTML = '<div style="color:#888;">No chords found. Add more notes.</div>';
+    return;
+  }
+  chordList.innerHTML = entries.map(([name, notes]) =>
+    `<div><strong>${name}:</strong> ${notes.join(", ")}</div>`
+  ).join("");
+  showToast(`${entries.length} chords generated`);
+};
+
+// ── SAVE / LOAD / EXPORT ─────────────────────────────────
+window.saveToBrowser = () => {
+  const list = JSON.parse(localStorage.getItem("handpan-custom-list") || "[]");
+  const key = "handpan-custom-" + Date.now();
+  handpan.noteCount = handpan.notes.length + 1;
+  localStorage.setItem(key, JSON.stringify(handpan));
+  list.push({ name: handpan.name, key, date: new Date().toISOString().slice(0, 10) });
+  localStorage.setItem("handpan-custom-list", JSON.stringify(list));
+  refreshSavedList();
+  showToast("Saved to browser");
+};
+
+window.exportJSON = () => {
+  handpan.noteCount = handpan.notes.length + 1;
+  const blob = new Blob([JSON.stringify(handpan, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = handpan.name.replace(/[^a-zA-Z0-9]/g, "-").toLowerCase() + ".json";
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+window.viewInDiagram = () => {
+  handpan.noteCount = handpan.notes.length + 1;
+  if (Object.keys(handpan.chords).length === 0) {
+    // Auto-generate chords if not done yet
+    const allNotes = [handpan.ding, ...handpan.notes.map(n => n.note)];
+    handpan.chords = generateChords(allNotes);
+  }
+  localStorage.setItem("handpan-custom-active", JSON.stringify(handpan));
+  window.open("index.html?custom=1", "_blank");
+};
+
+window.copyShareLink = () => {
+  handpan.noteCount = handpan.notes.length + 1;
+  // Compact format: ding|note:ring:clock,...
+  let compact = handpan.ding;
+  compact += "|" + handpan.name;
+  compact += "|" + handpan.notes.map(n =>
+    `${n.note}:${n.ring[0]}:${n.clock.toFixed(2)}`
+  ).join(",");
+  const encoded = btoa(compact);
+  const url = window.location.origin + window.location.pathname + "#" + encoded;
+  navigator.clipboard.writeText(url);
+  showToast("Share link copied");
+};
+
+window.clearAll = () => {
+  handpan.notes = [];
+  handpan.chords = {};
+  handpan.noteCount = 1;
+  handpan.bottomDings = [];
+  dragging = null;
+  refreshNotePicker();
+  renderAll();
+  document.getElementById("chordList").innerHTML = "";
+  document.getElementById("chordCount").textContent = "0";
+};
+
+function loadSaved(key) {
+  const data = localStorage.getItem(key);
+  if (!data) return;
+  const loaded = JSON.parse(data);
+  Object.assign(handpan, loaded);
+  document.getElementById("handpanName").value = handpan.name;
+  dingSelect.value = handpan.ding;
+  refreshNotePicker();
+  renderAll();
+  // Show chords if available
+  if (Object.keys(handpan.chords).length > 0) {
+    const entries = Object.entries(handpan.chords);
+    document.getElementById("chordCount").textContent = entries.length;
+    document.getElementById("chordList").innerHTML = entries.map(([name, notes]) =>
+      `<div><strong>${name}:</strong> ${notes.join(", ")}</div>`
+    ).join("");
+  }
+  showToast("Loaded: " + handpan.name);
+}
+
+function deleteSaved(key) {
+  localStorage.removeItem(key);
+  const list = JSON.parse(localStorage.getItem("handpan-custom-list") || "[]");
+  const updated = list.filter(item => item.key !== key);
+  localStorage.setItem("handpan-custom-list", JSON.stringify(updated));
+  refreshSavedList();
+}
+
+function refreshSavedList() {
+  const list = JSON.parse(localStorage.getItem("handpan-custom-list") || "[]");
+  const container = document.getElementById("savedList");
+  if (list.length === 0) {
+    container.innerHTML = '<div style="color:#666; font-size:11px;">No saved handpans</div>';
+    return;
+  }
+  container.innerHTML = list.map(item =>
+    `<div class="saved-item">
+      <span onclick="window._loadSaved('${item.key}')">${item.name} (${item.date})</span>
+      <button class="secondary sm" onclick="window._deleteSaved('${item.key}')">X</button>
+    </div>`
+  ).join("");
+}
+window._loadSaved = loadSaved;
+window._deleteSaved = deleteSaved;
+
+// ── LOAD FROM SHARE LINK ─────────────────────────────────
+function loadFromHash() {
+  const hash = window.location.hash.slice(1);
+  if (!hash) return false;
+  try {
+    const decoded = atob(hash);
+    const parts = decoded.split("|");
+    if (parts.length < 3) return false;
+    handpan.ding = parts[0];
+    handpan.name = parts[1];
+    document.getElementById("handpanName").value = handpan.name;
+    dingSelect.value = handpan.ding;
+    const noteStrs = parts[2].split(",");
+    handpan.notes = noteStrs.map((s, i) => {
+      const [note, ringCode, clock] = s.split(":");
+      const ringMap = { i: "inner", m: "middle", o: "outer" };
+      return { note, num: i + 1, ring: ringMap[ringCode] || "inner", clock: parseFloat(clock) };
+    });
+    handpan.noteCount = handpan.notes.length + 1;
+    refreshNotePicker();
+    renderAll();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ── TOAST ────────────────────────────────────────────────
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2000);
+}
+
+// ── INIT ─────────────────────────────────────────────────
+refreshNotePicker();
+refreshSavedList();
+if (!loadFromHash()) {
+  renderAll();
+}
+</script>
+</body>
+</html>
