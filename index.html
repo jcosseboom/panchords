@@ -65,6 +65,7 @@
   <div class="notes-list" id="notesList"></div>
 </div>
 
+<script src="js/scales-data.js"></script>
 <script>
 // ── SCALE REGISTRY ───────────────────────────────────────
 // Each entry: { file, label, manufacturer }. Add new models here.
@@ -78,6 +79,9 @@ const MODELS = [
   { file: "scales/d-aegean-20.json", label: "D Aegean 20", manufacturer: "Ayasa" },
   { file: "scales/d-ashakiran-19.json", label: "D Ashakiran 19", manufacturer: "Ayasa" },
   { file: "scales/d-celtic-minor-9.json", label: "D Celtic Minor 9", manufacturer: "NovaPan" },
+  { file: "scales/acolyte-dm-celtic-8.json", label: "Dm Celtic 8", manufacturer: "Acolyte" },
+  { file: "scales/echo-d-annaziska-9.json", label: "D AnnaZiska 9", manufacturer: "Echo Sound Sculpture" },
+  { file: "scales/echo-c-sharp-amara-9.json", label: "C# Amara 9", manufacturer: "Echo Sound Sculpture" },
   { file: "scales/d-kurd-10.json", label: "D Kurd 10", manufacturer: "Makai" },
   { file: "scales/lidah-d-kurd-16.json", label: "D Kurd 16", manufacturer: "Lidah" },
   { file: "scales/d-kurd-12.json", label: "D Kurd 12", manufacturer: "Ayasa" },
@@ -247,8 +251,9 @@ function selectChord(name) { selectedChord = name; render(); }
 
 // ── MODEL LOADING ────────────────────────────────────────
 async function loadScale(file) {
-  const resp = await fetch(file);
-  const scale = await resp.json();
+  // Bundled data lets the page work when opened straight from disk (file://)
+  const scale = (window.SCALE_DATA && window.SCALE_DATA[file])
+    || await (await fetch(file)).json();
   currentScale = scale;
   scaleCtx = buildLayout(scale);
 

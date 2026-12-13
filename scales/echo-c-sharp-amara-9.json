@@ -1,0 +1,140 @@
+{
+  "name": "C# Amara 9",
+  "manufacturer": "Echo Sound Sculpture",
+  "ding": "C#3",
+  "noteCount": 9,
+  "bottomDings": [],
+  "ringRadii": {
+    "inner": 138
+  },
+  "dingDrop": 18,
+  "shellDimensions": {
+    "outer": {
+      "rx": 278,
+      "ry": 272
+    },
+    "inner": {
+      "rx": 178,
+      "ry": 176
+    }
+  },
+  "notes": [
+    {
+      "note": "G#3",
+      "num": 1,
+      "ring": "inner",
+      "clock": 5.25
+    },
+    {
+      "note": "B3",
+      "num": 2,
+      "ring": "inner",
+      "clock": 6.75
+    },
+    {
+      "note": "C#4",
+      "num": 3,
+      "ring": "inner",
+      "clock": 3.75
+    },
+    {
+      "note": "D#4",
+      "num": 4,
+      "ring": "inner",
+      "clock": 8.25
+    },
+    {
+      "note": "E4",
+      "num": 5,
+      "ring": "inner",
+      "clock": 2.25
+    },
+    {
+      "note": "F#4",
+      "num": 6,
+      "ring": "inner",
+      "clock": 9.75
+    },
+    {
+      "note": "G#4",
+      "num": 7,
+      "ring": "inner",
+      "clock": 0.75
+    },
+    {
+      "note": "B4",
+      "num": 8,
+      "ring": "inner",
+      "clock": 11.25
+    }
+  ],
+  "chords": {
+    "C#m": [
+      "C#3",
+      "G#3",
+      "C#4",
+      "E4",
+      "G#4"
+    ],
+    "C#m7": [
+      "C#3",
+      "G#3",
+      "B3",
+      "C#4",
+      "E4",
+      "G#4",
+      "B4"
+    ],
+    "C#m(add9)": [
+      "C#3",
+      "G#3",
+      "C#4",
+      "D#4",
+      "E4",
+      "G#4"
+    ],
+    "E": [
+      "G#3",
+      "B3",
+      "E4",
+      "G#4",
+      "B4"
+    ],
+    "Emaj7": [
+      "G#3",
+      "B3",
+      "D#4",
+      "E4",
+      "G#4",
+      "B4"
+    ],
+    "G#m": [
+      "G#3",
+      "B3",
+      "D#4",
+      "G#4",
+      "B4"
+    ],
+    "G#m7": [
+      "G#3",
+      "B3",
+      "D#4",
+      "F#4",
+      "G#4",
+      "B4"
+    ],
+    "B": [
+      "B3",
+      "D#4",
+      "F#4",
+      "B4"
+    ],
+    "F#sus2": [
+      "C#3",
+      "G#3",
+      "C#4",
+      "F#4",
+      "G#4"
+    ]
+  }
+}

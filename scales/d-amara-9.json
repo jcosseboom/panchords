@@ -1,0 +1,61 @@
+{
+  "name": "D Amara 9",
+  "manufacturer": "Notepan preset",
+  "source": "Built from Notepan's own D Amara 9 template (handpan-toolkit/templates/d-amara-9.json); same pitch set as the D Celtic Minor in Rosie Bergonzi's notation.",
+  "ding": "D3",
+  "noteCount": 9,
+  "notes": [
+    {
+      "note": "A3",
+      "num": 1,
+      "ring": "inner",
+      "clock": 6.0
+    },
+    {
+      "note": "C4",
+      "num": 2,
+      "ring": "inner",
+      "clock": 7.6
+    },
+    {
+      "note": "D4",
+      "num": 3,
+      "ring": "inner",
+      "clock": 4.4
+    },
+    {
+      "note": "E4",
+      "num": 4,
+      "ring": "inner",
+      "clock": 9.13
+    },
+    {
+      "note": "F4",
+      "num": 5,
+      "ring": "inner",
+      "clock": 2.87
+    },
+    {
+      "note": "G4",
+      "num": 6,
+      "ring": "inner",
+      "clock": 10.6
+    },
+    {
+      "note": "A4",
+      "num": 7,
+      "ring": "inner",
+      "clock": 1.4
+    },
+    {
+      "note": "C5",
+      "num": 8,
+      "ring": "inner",
+      "clock": 0.0
+    }
+  ],
+  "bottomDings": [],
+  "ringRadii": {
+    "inner": 138
+  }
+}

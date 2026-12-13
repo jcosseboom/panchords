@@ -196,3 +196,7 @@ To add a new handpan, create a JSON file in `scales/` following this structure:
 - When adding the scale selector dropdown, load JSON files dynamically or bundle them inline
 - The rendering engine (`buildSVG()`) should be refactored to accept a scale config object rather than using global constants
 - Consider Vite if the project grows beyond ~3 files, but keep it simple for as long as possible
+
+## Opening locally (file://)
+
+Browsers block `fetch()` on file://, so `index.html` first reads scales from `js/scales-data.js` (generated). **After adding or editing any `scales/*.json`, run `python3 build-scales-bundle.py`** or the local page will not show the change. The hosted site still works either way.
